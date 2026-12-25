@@ -40,12 +40,8 @@ function syncConfig(){
  $('brush').value=cfg.brush;$('aspect').value=cfg.aspect;$('size').value=toSlider('size',cfg.size);$('weight').value=toSlider('weight',cfg.weight);$('rotation').value=cfg.rotation;$('intensity').value=cfg.intensity;
  updateLabels();drawTiles();renderColors();updateBg();
 }
-function updateMeta(v){
- $('dimensions').textContent=v.width+' × '+v.height+' px · SVG';
- $('selection-name').textContent=PRESETS.find(p=>p.id===cfg.preset).label+' · '+cfg.brush;
-}
 function clearGallery(){gallery=[];selected=0;$('gallery').replaceChildren();$('gallery').hidden=true;$('enlarge').hidden=true;$('preview').classList.remove('gallery-mode');$('preview-count').textContent='01 / 01';$('stage-label').textContent='Прозрачный SVG'}
-function showArt(v){art=v;const img=new Image();img.src=svgData(v.svg);img.alt='Предпросмотр: '+PRESETS.find(p=>p.id===cfg.preset).label;$('art').replaceChildren(img);updateMeta(v);$('download').disabled=false;$('copy').disabled=false}
+function showArt(v){art=v;const img=new Image();img.src=svgData(v.svg);img.alt='Предпросмотр: '+PRESETS.find(p=>p.id===cfg.preset).label;$('art').replaceChildren(img);$('download').disabled=false;$('copy').disabled=false}
 function renderSoon(){
  clearGallery();updateLabels();savePrefs();lastPaintKey='';
  $('download').disabled=true;$('copy').disabled=true;
