@@ -30,6 +30,7 @@ function drawTiles(){
  document.querySelectorAll('[data-group]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===group)))
 }
 function updateLabels(){
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===cfg.mode)));$('brush').disabled=cfg.mode==='line';
  for(const id of ['size','weight'])$(id+'V').textContent=cfg[id]+' px';
  $('rotationV').textContent=cfg.rotation+'°';$('intensityV').textContent=cfg.intensity+'%';
  for(const id of ['size','weight','rotation','intensity']){const a=$(id);a.style.setProperty('--fill',((+a.value- +a.min)/(+a.max- +a.min)*100)+'%')}
@@ -59,12 +60,13 @@ function showVariants(){
  gallery.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.className='gallery-tile';b.setAttribute('aria-label','Вариант '+(i+1));const img=new Image();img.src=svgData(v.svg);img.alt='';const span=document.createElement('span');span.textContent='№ '+(i+1);b.append(img,span);b.onclick=()=>pickGallery(i);$('gallery').append(b)});pickGallery(0);}catch(e){status(e.message,true);renderSoon()}
 }
 function currentArt(){if(!art||lastPaintKey!==JSON.stringify(cfg)){cancelAnimationFrame(frameRequest);art=makeTexture(cfg);lastPaintKey=JSON.stringify(cfg);showArt(art)}return art}
-function filename(v){return 'winestreet-'+v.config.preset+'-'+v.config.brush.toLowerCase().replace(/_/g,'-')+'-'+v.config.color.toLowerCase()+(v.config.seed?'-'+v.config.seed:'')+'.svg'}
+function filename(v){return 'winestreet-'+v.config.preset+'-'+(v.config.mode==='line'?'line':v.config.brush.toLowerCase().replace(/_/g,'-'))+'-'+v.config.color.toLowerCase()+(v.config.seed?'-'+v.config.seed:'')+'.svg'}
 function downloadSvg(){try{const v=currentArt(),blob=new Blob([v.svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename(v);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);status('SVG скачан: '+v.width+' × '+v.height+' px')}catch(e){status(e.message,true)}}
 async function copySvg(){try{const s=currentArt().svg;if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(s);else{const t=document.createElement('textarea');t.value=s;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();if(!ok)throw Error('Буфер обмена недоступен. Используйте скачивание.')}status('Код SVG скопирован')}catch(e){status(e.message,true)}}
 $('brush').replaceChildren(...BRUSHES.map(b=>new Option(BRUSH_LABELS[b],b)));
 $('palette').replaceChildren(...PALETTES.map(p=>new Option(p.label,p.id)));
 document.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{group=b.dataset.group;drawTiles();savePrefs()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.mode;renderSoon()});
 document.querySelectorAll('[data-degree]').forEach(b=>b.onclick=()=>{cfg.rotation=+b.dataset.degree;$('rotation').value=cfg.rotation;renderSoon()});
 $('brush').onchange=()=>{cfg.brush=$('brush').value;renderSoon()};
 $('aspect').onchange=()=>{cfg.aspect=$('aspect').value;renderSoon()};

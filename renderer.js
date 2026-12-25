@@ -32,7 +32,8 @@ function interpolateSample(samples,t){const j=t*(samples.length-1),k=Math.min(sa
  const u=unit(mix(a.tx,b.tx,f),mix(a.ty,b.ty,f));return {x:mix(a.x,b.x,f),y:mix(a.y,b.y,f),tx:u.x,ty:u.y,nx:-u.y,ny:u.x,r:mix(a.r,b.r,f)}
 }
 function makeTexture(raw){
- const cfg=validate(raw),profile=BRUSH_PROFILES[cfg.brush],rand=seeded(((cfg.seed||11717)^Math.imul(BRUSHES.indexOf(cfg.brush)+3,0x9E3779B1))>>>0);
+ const cfg=validate(raw);if(cfg.mode==='line')return makeLine(cfg);
+ const profile=BRUSH_PROFILES[cfg.brush],rand=seeded(((cfg.seed||11717)^Math.imul(BRUSHES.indexOf(cfg.brush)+3,0x9E3779B1))>>>0);
  const parts=shapePath(cfg).trim().split(/(?=M\s)/).map(s=>s.trim()).filter(Boolean),paths=parts.map(probePath);
  try{
  const bb=paths.map(p=>p.getBBox()),x0=Math.min(...bb.map(b=>b.x)),y0=Math.min(...bb.map(b=>b.y)),x1=Math.max(...bb.map(b=>b.x+b.width)),y1=Math.max(...bb.map(b=>b.y+b.height));
@@ -108,5 +109,25 @@ function makeTexture(raw){
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+ww+'" height="'+hh+'" viewBox="0 0 '+ww+' '+hh+'"><title>'+name+' · '+cfg.brush+'</title><g fill="#'+cfg.color+'" fill-rule="nonzero">'+elements.map(e=>'<path d="'+polygon(shift(orient(e.outer,true)))+e.holes.map(h=>polygon(shift(orient(h,false)))).join('')+'"/>').join('')+'</g></svg>';
  return {svg,width:ww,height:hh,config:cfg};
  }finally{paths.forEach(p=>p.remove())}
+}
+// Preserve the original Bézier geometry and bake transforms into the coordinates.
+function makeLine(cfg){
+ const parts=shapePath(cfg).trim().split(/(?=M\s)/).map(s=>s.trim()).filter(Boolean);
+ const paths=parts.map(probePath), transformed=[];
+ const bounds=nodes=>{const b=nodes.map(p=>p.getBBox());return {x0:Math.min(...b.map(r=>r.x)),y0:Math.min(...b.map(r=>r.y)),x1:Math.max(...b.map(r=>r.x+r.width)),y1:Math.max(...b.map(r=>r.y+r.height))}};
+ const mapPath=(d,fn)=>d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g,(_,x,y)=>fn(+x,+y).map(coord).join(' '));
+ try{
+ const {x0,y0,x1,y1}=bounds(paths),w=Math.max(.001,x1-x0),h=Math.max(.001,y1-y0);
+ let sx=cfg.size/Math.max(w,h),sy=sx;
+ if(cfg.aspect==='wide'){sx=cfg.size/w;sy=cfg.size*.42/h}
+ if(cfg.aspect==='tall'){sx=cfg.size*.42/w;sy=cfg.size/h}
+ if(cfg.aspect==='square'){sx=cfg.size/w;sy=cfg.size/h}
+ const t=-cfg.rotation*Math.PI/180,cs=Math.cos(t),sn=Math.sin(t);
+ const data=parts.map(d=>mapPath(d,(px,py)=>{const x=(px-(x0+x1)/2)*sx,y=(py-(y0+y1)/2)*sy;return [x*cs-y*sn,x*sn+y*cs]}));
+ for(const d of data)transformed.push(probePath(d));
+ const b=bounds(transformed),pad=cfg.weight/2+1,ww=Math.max(1,Math.ceil(b.x1-b.x0+pad*2)),hh=Math.max(1,Math.ceil(b.y1-b.y0+pad*2));
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+ww+'" height="'+hh+'" viewBox="0 0 '+ww+' '+hh+'">'+data.map(d=>'<path d="'+mapPath(d,(x,y)=>[x-b.x0+pad,y-b.y0+pad])+'" fill="none" stroke="#'+cfg.color+'" stroke-width="'+cfg.weight+'" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>';
+ return {svg,width:ww,height:hh,config:cfg};
+ }finally{paths.concat(transformed).forEach(p=>p.remove())}
 }
 function svgData(svg){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}

@@ -36,7 +36,7 @@ function validate(input){
  const color=/^[0-9a-f]{6}$/i.test(String(i.color))?String(i.color).toUpperCase():'6541BA';
  const placement=['canvas','behind','above'].includes(i.placement)?i.placement:(i.place===true?'behind':'canvas');
  const aspect=['original','wide','tall','square'].includes(i.aspect)?i.aspect:'original';
- return {preset,brush,color,size:Math.round(clamp(i.size,64,1600,260)),weight:Math.round(clamp(i.weight,3,140,22)),seed:Math.round(clamp(i.seed,0,2147483647,0)),placement,aspect,rotation:Math.round(clamp(i.rotation,-180,180,0)),flip:i.flip===true,intensity:Math.round(clamp(i.intensity,0,100,55)),anchor:['center','top-left','top-right','bottom-left','bottom-right'].includes(i.anchor)?i.anchor:'center'};
+ return {preset,brush,color,mode:i.mode==='line'?'line':'texture',size:Math.round(clamp(i.size,64,1600,260)),weight:Math.round(clamp(i.weight,3,140,22)),seed:Math.round(clamp(i.seed,0,2147483647,0)),placement,aspect,rotation:Math.round(clamp(i.rotation,-180,180,0)),flip:i.flip===true,intensity:Math.round(clamp(i.intensity,0,100,55)),anchor:['center','top-left','top-right','bottom-left','bottom-right'].includes(i.anchor)?i.anchor:'center'};
 }
 function num(v){return (+v).toFixed(2)}
 function randomGesture(cfg,rand){
